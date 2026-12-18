@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'canonical.dart';
 import 'format.dart';
 import 'forms.dart';
+import 'spaces.dart';
+export 'spaces.dart';
 export 'forms.dart';
 import 'phrases.dart';
 import 'png.dart';
@@ -195,7 +197,7 @@ class PackRules {
 
 /// A pack that has been checked: everything it says, ready for its plugin (pack_plugin.dart) and its pages.
 class PluginPack {
-  const PluginPack({required this.id, required this.version, required this.name, required this.tagline, required this.description, this.symbol = 'puzzle', required this.hue, required this.shelf, this.icon, required this.labels, this.permissions = const {}, this.links = const [], this.shots = const [], this.developer, this.support, this.whatsNew, this.minApp, this.settings = const [], this.rules = const PackRules(), this.form, this.json = const {}});
+  const PluginPack({required this.id, required this.version, required this.name, required this.tagline, required this.description, this.symbol = 'puzzle', required this.hue, required this.shelf, this.icon, required this.labels, this.permissions = const {}, this.links = const [], this.shots = const [], this.developer, this.support, this.whatsNew, this.minApp, this.settings = const [], this.rules = const PackRules(), this.form, this.spaces = const {}, this.json = const {}});
   final String id, version, name, tagline, description, symbol, hue, shelf;
   final Uint8List? icon;             // the decoded PNG; null for a pack loaded in developer mode without one
   final List<String> labels;
@@ -206,6 +208,7 @@ class PluginPack {
   final List<PackSetting> settings;
   final PackRules rules;
   final PackForm? form;
+  final Set<String> spaces;
   final Map<String, Object?> json;   // the pack as parsed; anyone who changes it works on a deep copy (D.8)
   String get registryId => registryIdOf(id);
 }
@@ -429,7 +432,7 @@ class _Checker {
       return done();
     }
     final top = _keyed(json);
-    if (top['format'] != packFormat && !(top['format'] == formFormat && top['rules'] is Map && (top['rules'] as Map).containsKey('form'))) {
+    if (top['format'] != packFormat && top['format'] != spacesFormat && !(top['format'] == formFormat && top['rules'] is Map && (top['rules'] as Map).containsKey('form'))) {
       error('format_unknown', 'format', top.containsKey('format') ? 'is "$packFormat" for this version of Uplink, not ${top['format'] is String ? '"${top['format']}"' : 'that'}.' : 'is needed: "$packFormat".');
       return done();
     }
@@ -660,8 +663,15 @@ class _Checker {
     final rulesMap = top.containsKey('rules') ? object(top['rules'], 'rules', 'rules') : null;
     if (!top.containsKey('rules')) error('missing', 'rules', 'is needed: what it tags and sorts.');
     PackForm? form;
-    final workspace = top['format'] == formFormat;
-    if (workspace) {
+    Set<String> spaces = const {};
+    final workspace = top['format'] == formFormat || top['format'] == spacesFormat;
+    if (top['format'] == spacesFormat) {
+      try {
+        spaces = parseSpaces(top);
+      } on FormatException catch (e) {
+        error('bad_spaces', 'rules.spaces', e.message);
+      }
+    } else if (workspace) {
       try {
         form = PackForm.parse(top);
       } on FormatException catch (e) {
@@ -692,6 +702,7 @@ class _Checker {
       settings: List.unmodifiable(settings),
       rules: rules,
       form: form,
+      spaces: spaces,
       json: _frozen(json) as Map<String, Object?>,
     );
   }
