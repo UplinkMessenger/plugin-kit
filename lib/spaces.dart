@@ -26,3 +26,21 @@ Set<String> parseSpaces(Map pack) {
   }
   return Set<String>.unmodifiable(items.cast<String>());
 }
+
+/// The SDK wire format keeps the module name separate from its parameters.
+/// A legacy file called this ghost-plugin/3, also used for typing effects.
+/// Never infer the module from the version alone.
+Set<String> parseSpaceModule(Map pack) {
+  final module = pack['rules']['spaces'];
+  final permissions = pack['permissions'];
+  if (module is! Map || module.length != 1 || !module.containsKey('features') ||
+      permissions is! List || permissions.length != 1 || permissions.single != 'ui.spaces' ||
+      pack.containsKey('settings') || pack.containsKey('links')) {
+    throw const FormatException('Use only ui.spaces and rules.spaces.features.');
+  }
+  return parseSpaces({
+    'format': spacesFormat,
+    'permissions': [],
+    'rules': {'spaces': module['features']},
+  });
+}
