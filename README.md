@@ -1,4 +1,4 @@
-[![Uplink plugin kit · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/plugin-kit.svg)](https://uplinkmessenger.com/tests/?repo=plugin-kit)
+[![Uplink plugin kit · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/plugin-kit.svg)](https://uplinkmessenger.com/tests/?repo=uplink-plugin-kit)
 
 Build a portable Uplink plugin with Dart or JSON.
 
