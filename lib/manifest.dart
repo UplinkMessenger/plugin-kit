@@ -207,12 +207,55 @@ class PackRules {
   final String? card; // name of the detail displayed under a matching message
 }
 
-/// Select an image provider supported by this host. The package cannot
-/// specify a server, executable, OAuth client, argument template or callback.
+/// A data-only MCP image connection. The package supplies a public service
+/// profile, never a command, secret, callback, HTTP headers or tool arguments.
 final class McpModule {
-  const McpModule(this.provider);
+  const McpModule._(this.provider, this.endpoint, this.domain, this.tool, this.statusTools, this.issuer, this.codexClient, this.clientId, this.cover);
   static const minimum = '0.15.19';
-  final String provider;
+  final String provider, domain, tool, issuer, codexClient, clientId;
+  final Uri endpoint;
+  final List<String> statusTools;
+  final Uint8List? cover;
+
+  static McpModule? parse(String id, Object? raw) {
+    const fields = {'provider', 'endpoint', 'domain', 'tool', 'statusTools', 'issuer', 'codexClient', 'clientId', 'cover'};
+    if (raw is! Map || raw.keys.any((k) => !fields.contains(k)) || raw['provider'] != id) return null;
+    final domain = raw['domain'];
+    if (domain is! String || !RegExp(r'^[a-z0-9.-]+$').hasMatch(domain) || packAddressIssue('https://$domain') != null) return null;
+    bool address(Object? value) {
+      if (value is! String || packAddressIssue(value) != null ||
+          !RegExp(r'^https://[a-z0-9.-]+(/[a-zA-Z0-9_.~-]+)*$').hasMatch(value)) return false;
+      final uri = Uri.parse(value);
+      return uri.toString() == value && (uri.host == domain || uri.host.endsWith('.$domain'));
+    }
+    final endpoint = raw['endpoint'];
+    if (!address(endpoint)) return null;
+    const tools = {'generate_image', 'create_image', 'text_to_image', 'image_generate'};
+    final tool = raw['tool'];
+    final status = raw.containsKey('statusTools') ? raw['statusTools'] : const [];
+    if (!tools.contains(tool) || status is! List || status.length > 2 || status.toSet().length != status.length ||
+        status.any((v) => v != 'get_task' && v != 'get_task_status')) return null;
+    for (final key in const ['codexClient', 'clientId']) {
+      if (!raw.containsKey(key)) continue;
+      final value = raw[key];
+      if (value is! String || !RegExp(r'^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$').hasMatch(value)) return null;
+    }
+    final oauth = raw.containsKey('codexClient') || raw.containsKey('clientId');
+    if (oauth != raw.containsKey('issuer') || (oauth && !address(raw['issuer']))) return null;
+    Uint8List? cover;
+    if (raw.containsKey('cover')) {
+      final value = raw['cover'];
+      if (value is! String || value.length > 200000) return null;
+      try {
+        cover = base64Decode(value);
+      } on FormatException {
+        return null;
+      }
+      if (base64Encode(cover) != value || pngProblem(cover, min: 64, max: 1600) != null) return null;
+    }
+    return McpModule._(id, Uri.parse(endpoint), domain, tool, List<String>.unmodifiable(status),
+        raw['issuer'] ?? '', raw['codexClient'] ?? '', raw['clientId'] ?? '', cover);
+  }
 }
 
 /// A pack that has been checked: everything it says, ready for its plugin (pack_plugin.dart) and its pages.
@@ -725,11 +768,9 @@ class _Checker {
       error('bad_module', 'rules', 'Choose one of messages, form, spaces, mcp or tool.');
     } else if (portable && rulesMap.containsKey('mcp')) {
       final spec = rulesMap['mcp'];
-      if (spec is! Map || spec.length != 2 || spec['provider'] != id || spec['tool'] != 'generate_image' ||
-          top.containsKey('settings') || top.containsKey('links') || id == null) {
-        error('bad_mcp', 'rules.mcp', 'Use the package ID as provider and generate_image as tool. No other fields, settings or links are allowed.');
-      } else {
-        mcp = McpModule(id);
+      mcp = id == null ? null : McpModule.parse(id, spec);
+      if (mcp == null || top.containsKey('settings') || top.containsKey('links')) {
+        error('bad_mcp', 'rules.mcp', 'Check the image provider, HTTPS service, tools, public sign-in details and PNG cover. No settings or links are allowed.');
       }
       if (permissionWords.length != 1 || !permissions.contains(PackPermission.mcpImages)) {
         error('bad_permission', 'permissions', 'The image module requires only mcp.images.');
