@@ -206,6 +206,23 @@ final class SpacesBuilder {
       parsePackJson(manifest(metadata), appVersion: appVersion, submission: submission);
 }
 
+/// Declare one host-managed MCP image provider. The host binds its ID to
+/// a reviewed transport profile. Credentials never enter the package.
+final class McpImagesBuilder {
+  const McpImagesBuilder();
+  Map<String, Object?> manifest(Map<String, Object?> metadata) => {
+    ...metadata,
+    'format': sdkFormat,
+    'minApp': metadata['minApp'] ?? McpModule.minimum,
+    'permissions': ['mcp.images'],
+    'rules': {
+      'mcp': {'provider': metadata['id'], 'tool': 'generate_image'},
+    },
+  };
+  PackParse check(Map<String, Object?> metadata, {String appVersion = '', bool submission = false}) =>
+      parsePackJson(manifest(metadata), appVersion: appVersion, submission: submission);
+}
+
 /// Upgrade the wire format of a previously checked pack, without touching
 /// approvals, IDs, version numbers or settings. Issue a new version for release.
 Map<String, Object?> migratePack(PluginPack pack) {

@@ -207,9 +207,17 @@ class PackRules {
   final String? card; // name of the detail displayed under a matching message
 }
 
+/// Select an image provider supported by this host. The package cannot
+/// specify a server, executable, OAuth client, argument template or callback.
+final class McpModule {
+  const McpModule(this.provider);
+  static const minimum = '0.15.19';
+  final String provider;
+}
+
 /// A pack that has been checked: everything it says, ready for its plugin (pack_plugin.dart) and its pages.
 class PluginPack {
-  const PluginPack({required this.id, required this.version, required this.name, required this.tagline, required this.description, this.symbol = 'puzzle', required this.hue, required this.shelf, this.icon, required this.labels, this.permissions = const {}, this.links = const [], this.shots = const [], this.developer, this.support, this.whatsNew, this.minApp, this.settings = const [], this.rules = const PackRules(), this.form, this.tool, this.spaces = const {}, this.effects, this.core, this.json = const {}});
+  const PluginPack({required this.id, required this.version, required this.name, required this.tagline, required this.description, this.symbol = 'puzzle', required this.hue, required this.shelf, this.icon, required this.labels, this.permissions = const {}, this.links = const [], this.shots = const [], this.developer, this.support, this.whatsNew, this.minApp, this.settings = const [], this.rules = const PackRules(), this.form, this.tool, this.spaces = const {}, this.effects, this.core, this.mcp, this.json = const {}});
   final String id, version, name, tagline, description, symbol, hue, shelf;
   final Uint8List? icon;             // the decoded PNG; null for a pack loaded in developer mode without one
   final List<String> labels;
@@ -222,7 +230,8 @@ class PluginPack {
   final PackForm? form;
   final EffectPlan? effects;
   final CoreFeature? core;
-  bool get sortsTexts => spaces.isEmpty && core == null && form == null && effects == null && tool == null;
+  final McpModule? mcp;
+  bool get sortsTexts => mcp == null && spaces.isEmpty && core == null && form == null && effects == null && tool == null;
   final Set<String> spaces;
   final PluginTool? tool;
   bool get readsMessages => sortsTexts;
@@ -708,11 +717,26 @@ class _Checker {
     PackForm? form;
     Set<String> spaces = const {};
     PluginTool? tool;
+    McpModule? mcp;
     var rules = const PackRules();
     // Legacy packages keep their original bytes and signatures. All versions
     // compile to the same runtime types and use the same host boundaries.
-    if (portable && (rulesMap.length != 1 || !const {'messages', 'form', 'tool', 'spaces'}.contains(rulesMap.keys.first))) {
-      error('bad_module', 'rules', 'Choose exactly one module: messages, form, spaces or tool.');
+    if (portable && (rulesMap.length != 1 || !const {'messages', 'form', 'tool', 'spaces', 'mcp'}.contains(rulesMap.keys.first))) {
+      error('bad_module', 'rules', 'Choose one of messages, form, spaces, mcp or tool.');
+    } else if (portable && rulesMap.containsKey('mcp')) {
+      final spec = rulesMap['mcp'];
+      if (spec is! Map || spec.length != 2 || spec['provider'] != id || spec['tool'] != 'generate_image' ||
+          top.containsKey('settings') || top.containsKey('links') || id == null) {
+        error('bad_mcp', 'rules.mcp', 'Use the package ID as provider and generate_image as tool. No other fields, settings or links are allowed.');
+      } else {
+        mcp = McpModule(id);
+      }
+      if (permissionWords.length != 1 || !permissions.contains(PackPermission.mcpImages)) {
+        error('bad_permission', 'permissions', 'The image module requires only mcp.images.');
+      }
+      if (minApp == null || (packVersionPattern.hasMatch(minApp) && compareVersions(minApp, McpModule.minimum) < 0)) {
+        error('bad_mcp', 'minApp', 'MCP images require Uplink ${McpModule.minimum} or newer.');
+      }
     } else if (legacySpaces || (portable && rulesMap.containsKey('spaces'))) {
       try {
         spaces = legacySpaces ? parseSpaces(top) : parseSpaceModule(top);
@@ -775,6 +799,7 @@ class _Checker {
       form: form,
       effects: effects,
       core: core,
+      mcp: mcp,
       spaces: spaces,
       tool: tool,
       json: _frozen(json) as Map<String, Object?>,
