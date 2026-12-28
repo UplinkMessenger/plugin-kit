@@ -88,3 +88,13 @@ final pack = builder.check(metadata, appVersion: '0.15.19', submission: true);
 The builder emits one `rules.mcp` module and only the `mcp.images` permission. The package ID identifies the service. Use a public HTTPS endpoint under the declared domain. For OAuth include an HTTPS issuer on that domain and a registered public client ID for the host (`clientId`) or Codex (`codexClient`). A token-only connection needs neither. An optional `cover` is a base64 PNG up to 150 KB with sides from 64 to 1600 pixels.
 
 The host controls the inputs, tool allowlist, connection, preview and draft. The package receives no credentials, messages or tool results. No commands, links, executable scripts, headers, secrets or callbacks are accepted. A reviewer must verify the domain, service ownership, tool behavior and sign-in details. Development previews cannot authorize a generation.
+
+### Torrents on desktop
+
+Uplink 0.17.2 adds the reserved team feature `CoreFeature.torrents`. Its
+`ghost-plugin/4` declaration uses ID `torrents`, publisher `matt`, title
+`Torrents`, minimum app `0.17.2`, permission `core.torrents` and the single
+rule `{"core":"torrents"}`. It cannot contain settings, links or executable
+instructions. Development copies cannot start transfers. The reviewed copy
+opens Uplink's own controls on supported desktop builds after local opt-in.
+Portable plugins gain no network, process or file access.
