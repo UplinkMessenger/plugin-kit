@@ -1405,6 +1405,7 @@ class _Checker {
       if (rules.card != null) PackPermission.card: 'it draws a message card',
       if (tool != null) PackPermission.tool: 'it opens a tool',
       if (tool != null && tool.pads.isNotEmpty) PackPermission.sounds: 'it plays sound pads in a call',
+      if (tool?.usernameInput != null) PackPermission.usernames: 'it opens the Uplink username page',
       if (tool?.music != null) PackPermission.music: 'it uses the shared music queue',
       if (tool?.music?.host == true) PackPermission.dj: 'it offers the DJ broadcast control',
       if (tool != null && tool.buttons.any((b) => b.target == null)) PackPermission.copy: 'a tool button copies',

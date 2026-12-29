@@ -27,7 +27,7 @@ class ToolButton {
 }
 
 class PluginTool {
-  const PluginTool._(this.slots, this.inputs, this.initial, this.lines, this.buttons, this.pads, this.music);
+  const PluginTool._(this.slots, this.inputs, this.initial, this.lines, this.buttons, this.pads, this.music, this.usernameInput);
 
   final List<ToolSlot> slots;
   final Map<String, String> inputs;
@@ -36,6 +36,9 @@ class PluginTool {
   final List<ToolButton> buttons;
   final List<SoundPad> pads;
   final MusicPanel? music;
+  /// Field the user types a name into. Only Uplink draws the open button.
+  /// The program receives no directory results, account data or payment access.
+  final String? usernameInput;
   bool get usesCall => pads.isNotEmpty || music != null;
   static final _key = RegExp(r'^[a-z][a-z0-9]{0,23}$');
 
@@ -46,7 +49,7 @@ class PluginTool {
       return s;
     }
 
-    if (raw is! Map || raw.keys.any((k) => !const {'slots', 'inputs', 'state', 'lines', 'buttons', 'pads', 'music'}.contains(k))) {
+    if (raw is! Map || raw.keys.any((k) => !const {'slots', 'inputs', 'state', 'lines', 'buttons', 'pads', 'music', 'usernames'}.contains(k))) {
       bad('Check the fields of this tool.');
     }
     final pads = raw.containsKey('pads') ? SoundPad.parse(raw['pads']) : const <SoundPad>[];
@@ -115,6 +118,17 @@ class PluginTool {
       }
     }
     if (initial.containsKey('copy')) bad('The state ID "copy" is reserved.');
+    String? usernameInput;
+    if (raw.containsKey('usernames')) {
+      final declaration = raw['usernames'];
+      if (declaration is! Map || declaration.length != 1 || declaration['input'] is! String || !inputs.containsKey(declaration['input'])) {
+        bad('Choose one declared input field for the username.');
+      }
+      if (slots.length != 1 || slots.single != ToolSlot.list || call || buttons.any((b) => b.target == null)) {
+        bad('Usernames use only list.header, without call controls or clipboard access.');
+      }
+      usernameInput = declaration['input'] as String;
+    }
     return PluginTool._(
       List.unmodifiable(slots),
       Map.unmodifiable(inputs),
@@ -123,6 +137,7 @@ class PluginTool {
       List.unmodifiable(buttons),
       pads,
       music,
+      usernameInput,
     );
   }
 }

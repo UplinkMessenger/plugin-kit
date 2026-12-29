@@ -14,6 +14,19 @@ dart run bin/uplink_plugin.dart build standup.json standup.uplinkplugin
 
 Open **Settings → Developer → Plugins in development** in Uplink and load `standup.uplinkplugin`.
 
+## Username lookup
+
+In a matching development checkout, run the following commands.
+
+```sh
+dart run bin/uplink_plugin.dart init namefinder namefinder.json --template=usernames
+dart run bin/uplink_plugin.dart build namefinder.json namefinder.uplinkplugin
+```
+
+In Dart use `ToolBuilder(usernameInput: 'name', slots: const [ToolSlot.list], inputs: const {'name': 'Username'}, lines: {'Search for': Expr<String>.read('name').trim})`. The template emits `ui.tool` and `usernames.open`. The named field must be a visible input. This tool uses only `list.header` and cannot add clipboard or call controls.
+
+Development mode previews the field locally. An approved, enabled installation lets the user open Uplink's own username page with the text they typed. Uplink handles availability and reservations. The program receives no result, identity, wallet or signing capability. Trading integrations require a reviewed Flutter host.
+
 ## MCP image providers
 
 ```dart

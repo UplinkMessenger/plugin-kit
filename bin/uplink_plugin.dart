@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:uplink_plugin_kit/sdk.dart';
 
 const usage = '''
-dart run uplink_plugin_kit:uplink_plugin init ID FILE [--template=tool|sounds|music]
+dart run uplink_plugin_kit:uplink_plugin init ID FILE [--template=tool|sounds|music|usernames]
                                         check FILE [--submission]
                                         build FILE OUT [--submission]
                                         migrate FILE OUT
@@ -51,6 +51,7 @@ void run(List<String> args) {
       null || '--template=tool' => starterTool,
       '--template=sounds' => starterBoard,
       '--template=music' => starterMusic,
+      '--template=usernames' => starterUsernames,
       _ => throw const FormatException(usage),
     };
     result = parsePackJson(make(words[1]), appVersion: app, submission: submission);

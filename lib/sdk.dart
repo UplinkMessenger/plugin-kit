@@ -84,6 +84,7 @@ final class ToolBuilder {
     this.lines = const {},
     this.pads = const [],
     this.music,
+    this.usernameInput,
     this.inputs = const {},
     this.state = const {},
     this.buttons = const {},
@@ -91,6 +92,10 @@ final class ToolBuilder {
   final List<ToolSlot> slots;
   final List<SoundPad> pads;
   final MusicPanel? music;
+
+  /// The key of a visible text field. A reviewed installation can ask the host
+  /// to open its username page with the user's text. No result is returned.
+  final String? usernameInput;
   final Map<String, String> inputs;
   final Map<String, Object> state;
   final Map<String, Expr> lines;
@@ -101,6 +106,7 @@ final class ToolBuilder {
     'format': sdkFormat,
     'permissions': [
       'ui.tool',
+      if (usernameInput != null) 'usernames.open',
       if (buttons.values.any((b) => b.target == 'copy')) 'copy',
       if (pads.isNotEmpty) 'call.sounds',
       if (music != null) 'call.music',
@@ -111,6 +117,7 @@ final class ToolBuilder {
         'slots': [for (final slot in slots) slot.wire],
         if (pads.isNotEmpty) 'pads': [for (final pad in pads) pad.toJson()],
         if (music != null) 'music': music!.toJson(),
+        if (usernameInput != null) 'usernames': {'input': usernameInput},
         if (inputs.isNotEmpty) 'inputs': inputs,
         if (state.isNotEmpty) 'state': state,
         if (lines.isNotEmpty) 'lines': {for (final line in lines.entries) line.key: line.value.steps},
@@ -324,3 +331,21 @@ Map<String, Object?> starterMusic(String id) =>
       'shelf': 'tools',
       'labels': ['events'],
     });
+
+/// A local search field and an explicit handoff to Uplink's own username page.
+Map<String, Object?> starterUsernames(String id) => ToolBuilder(
+  slots: const [ToolSlot.list],
+  inputs: const {'name': 'Username'},
+  usernameInput: 'name',
+  lines: {'Search for': Expr<String>.read('name').trim},
+).manifest({
+  'id': id,
+  'name': 'Name finder',
+  'version': '1.0.0',
+  'tagline': 'Look up a username in Uplink',
+  'description': 'Choose a username here and open the Uplink directory to check availability. You approve any reservation in Uplink.',
+  'symbol': 'search',
+  'hue': 'blue',
+  'shelf': 'tools',
+  'labels': ['shopping'],
+});
